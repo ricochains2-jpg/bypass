@@ -1,0 +1,203 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  CUSTOMER
+  STAFF
+  ADMIN
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum DeliveryStatus {
+  PENDING
+  AWAITING_APPROVAL
+  DELIVERED
+  FAILED
+}
+
+enum LicenseStatus {
+  UNASSIGNED
+  ACTIVE
+  EXPIRED
+  REVOKED
+}
+
+enum KeyType {
+  PURCHASED
+  ADMIN_GENERATED
+  MANUAL
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  WAITING_CUSTOMER
+  RESOLVED
+  CLOSED
+}
+
+model User {
+  id            String    @id @default(cuid())
+  username      String    @unique
+  email         String    @unique
+  passwordHash  String
+  role          Role      @default(CUSTOMER)
+  emailVerified Boolean   @default(false)
+  disabled      Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  sessions      Session[]
+  orders        Order[]
+  licenses      License[]
+  tickets       Ticket[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  ip        String?
+  userAgent String?
+  createdAt DateTime @default(now())
+}
+
+model Category {
+  id       String    @id @default(cuid())
+  name     String    @unique
+  slug     String    @unique
+  sort     Int       @default(0)
+  products Product[]
+}
+
+model Product {
+  id              String    @id @default(cuid())
+  slug            String    @unique
+  name            String
+  description     String
+  imageUrl        String?
+  priceCents      Int
+  discountPct     Int       @default(0)
+  stock           Int?
+  active          Boolean   @default(true)
+  featured        Boolean   @default(false)
+  deliveryType    String    @default("LICENSE")
+  requiresLicense Boolean   @default(true)
+  categoryId      String
+  category        Category  @relation(fields: [categoryId], references: [id])
+  createdAt       DateTime  @default(now())
+  orders          Order[]
+  licenses        License[]
+}
+
+model Order {
+  id                  String         @id @default(cuid())
+  userId              String
+  user                User           @relation(fields: [userId], references: [id])
+  productId           String
+  product             Product        @relation(fields: [productId], references: [id])
+  amountCents         Int
+  currency            String         @default("usd")
+  status              OrderStatus    @default(PENDING)
+  delivery            DeliveryStatus @default(PENDING)
+  stripeSessionId     String?        @unique
+  stripePaymentIntent String?        @unique
+  invoiceRef          String?        @unique
+  claimedDiscordId    String?
+  createdAt           DateTime       @default(now())
+  licenses            License[]
+  deliveries          DeliveryLog[]
+}
+
+model License {
+  id              String        @id @default(cuid())
+  key             String        @unique
+  productId       String
+  product         Product       @relation(fields: [productId], references: [id])
+  userId          String?
+  user            User?         @relation(fields: [userId], references: [id])
+  orderId         String?
+  order           Order?        @relation(fields: [orderId], references: [id])
+  type            KeyType       @default(PURCHASED)
+  status          LicenseStatus @default(UNASSIGNED)
+  activationLimit Int           @default(1)
+  activations     Int           @default(0)
+  expiresAt       DateTime?
+  notes           String?
+  batch           String?
+  createdById     String?
+  createdAt       DateTime      @default(now())
+}
+
+model DeliveryLog {
+  id             String   @id @default(cuid())
+  orderId        String
+  order          Order    @relation(fields: [orderId], references: [id])
+  idempotencyKey String   @unique
+  channel        String
+  ok             Boolean
+  detail         String?
+  createdAt      DateTime @default(now())
+}
+
+model Ticket {
+  id         String          @id @default(cuid())
+  userId     String
+  user       User            @relation(fields: [userId], references: [id])
+  subject    String
+  category   String
+  status     TicketStatus    @default(OPEN)
+  assignedTo String?
+  orderId    String?
+  createdAt  DateTime        @default(now())
+  messages   TicketMessage[]
+}
+
+model TicketMessage {
+  id        String   @id @default(cuid())
+  ticketId  String
+  ticket    Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  authorId  String
+  body      String
+  internal  Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Setting {
+  key       String   @id
+  value     String
+  encrypted Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  action    String
+  targetId  String?
+  meta      Json?
+  createdAt DateTime @default(now())
+}
+
+model PaymentEvent {
+  id            String   @id @default(cuid())
+  stripeEventId String   @unique
+  type          String
+  orderId       String?
+  amountCents   Int?
+  status        String
+  createdAt     DateTime @default(now())
+}

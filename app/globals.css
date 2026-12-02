@@ -1,0 +1,12 @@
+@tailwind base;@tailwind components;@tailwind utilities;
+:root{color-scheme:dark}
+body{background:#000;color:#f2f2f2;font-family:Inter,system-ui,sans-serif}
+.glass{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(14px);border-radius:16px}
+.glow{transition:.25s}.glow:hover{box-shadow:0 0 28px rgba(255,255,255,.18);border-color:rgba(255,255,255,.4)}
+.btn{display:inline-block;padding:.75rem 1.5rem;border-radius:12px;font-weight:600;transition:.25s;text-align:center}
+.btn-w{background:#fff;color:#000}.btn-w:hover{box-shadow:0 0 30px rgba(255,255,255,.5)}
+.btn-o{border:1px solid rgba(255,255,255,.25)}.btn-o:hover{border-color:#fff;box-shadow:0 0 22px rgba(255,255,255,.2)}
+.bgglow{position:fixed;inset:0;z-index:-1;background:radial-gradient(60% 50% at 50% 0%,rgba(255,255,255,.1),transparent 70%);animation:pulse 8s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.4}}
+.streak{position:absolute;height:1px;width:40%;background:linear-gradient(90deg,transparent,#fff,transparent);animation:sl 2.4s linear infinite}
+@keyframes sl{from{left:-40%}to{left:100%}}
